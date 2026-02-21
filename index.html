@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Potoja R2 Uploader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-5">
+
+    <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
+        <h2 class="text-2xl font-bold mb-6 text-center text-blue-400">Potoja Cloud Uploader</h2>
+        
+        <div class="space-y-4">
+            <input type="file" id="fileInput" class="block w-full text-sm text-gray-400
+                file:mr-4 file:py-2 file:px-4
+                file:rounded-full file:border-0
+                file:text-sm file:font-semibold
+                file:bg-blue-600 file:text-white
+                hover:file:bg-blue-700 cursor-pointer">
+            
+            <button onclick="uploadFile()" id="uploadBtn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition duration-300">
+                আপলোড শুরু করুন
+            </button>
+        </div>
+
+        <div id="status" class="mt-6 hidden text-center">
+            <div class="w-full bg-gray-700 rounded-full h-4 mb-2">
+                <div id="progressBar" class="bg-blue-500 h-4 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="progressText" class="text-sm">০% আপলোড হয়েছে...</p>
+        </div>
+
+        <div id="result" class="mt-6 hidden p-4 bg-gray-700 rounded-lg break-all">
+            <p class="text-green-400 font-bold mb-2">সাফল্যের সাথে আপলোড হয়েছে!</p>
+            <p id="downloadLink" class="text-blue-300 underline cursor-pointer"></p>
+        </div>
+    </div>
+
+    <script>
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) { alert('দয়া করে একটি ফাইল সিলেক্ট করুন!'); return; }
+
+            const status = document.getElementById('status');
+            const result = document.getElementById('result');
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            const uploadBtn = document.getElementById('uploadBtn');
+
+            status.classList.remove('hidden');
+            result.classList.add('hidden');
+            uploadBtn.disabled = true;
+
+            // আপনার R2 এর তথ্য (এখানে আপনার Secret Key দিন)
+            const ACCESS_KEY = 'efc60d4d4c3d6afc254ea60e743d6208';
+            const ENDPOINT = 'https://814dfcf8645eb817e4e8c7c5e68670d1.r2.cloudflarestorage.com';
+            const PUBLIC_URL = 'https://pub-60ad584c43ac4b749688966e9011ee84.r2.dev';
+
+            // ফাইলের নামে স্পেস থাকলে সেটি সরিয়ে ফেলা
+            const fileName = file.name.replace(/\s+/g, '-');
+            const uploadUrl = `${ENDPOINT}/${fileName}`;
+
+            // নোট: সরাসরি ব্রাউজার থেকে আপলোড করতে হলে Cloudflare R2 তে CORS সেটআপ থাকতে হয়।
+            const xhr = new XMLHttpRequest();
+            xhr.open('PUT', uploadUrl, true);
+            
+            // এই পার্টটি শুধুমাত্র তখনই কাজ করবে যদি আপনি Cloudflare-এ CORS এলাউ করেন
+            // আপাতত এটি একটি ডেমো স্ট্রাকচার
+            xhr.upload.onprogress = (e) => {
+                if (e.lengthComputable) {
+                    const percent = (e.loaded / e.total) * 100;
+                    progressBar.style.width = percent + '%';
+                    progressText.innerText = Math.round(percent) + '% আপলোড হয়েছে...';
+                }
+            };
+
+            xhr.onload = () => {
+                if (xhr.status === 200 || xhr.status === 201) {
+                    status.classList.add('hidden');
+                    result.classList.remove('hidden');
+                    const finalLink = `${PUBLIC_URL}/${fileName}`;
+                    document.getElementById('downloadLink').innerText = finalLink;
+                    document.getElementById('downloadLink').onclick = () => window.open(finalLink);
+                } else {
+                    alert('আপলোড ব্যর্থ হয়েছে! CORS সেটিংস চেক করুন।');
+                }
+                uploadBtn.disabled = false;
+            };
+
+            xhr.send(file);
+        }
+    </script>
+</body>
+</html>
